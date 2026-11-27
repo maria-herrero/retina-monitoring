@@ -205,15 +205,15 @@ try {
     } else {
         $tunnelLog = Join-Path $runtimeDir 'cloudflared.log'
         $tunnelErrorLog = Join-Path $runtimeDir 'cloudflared-error.log'
-        $tunnelProcess = Start-Process -FilePath $cloudflaredPath -ArgumentList @('tunnel','--url',"http://127.0.0.1:$apiPort") -WorkingDirectory $repoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $tunnelLog -RedirectStandardError $tunnelErrorLog
-        $started.Add([pscustomobject]@{ Id=$tunnelProcess.Id; Name='cloudflared.exe'; Match="tunnel --url http://127.0.0.1:$apiPort" })
+        $tunnelProcess = Start-Process -FilePath $cloudflaredPath -ArgumentList @('tunnel','--protocol','http2','--url',"http://127.0.0.1:$apiPort") -WorkingDirectory $repoRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $tunnelLog -RedirectStandardError $tunnelErrorLog
+        $started.Add([pscustomobject]@{ Id=$tunnelProcess.Id; Name='cloudflared.exe'; Match="tunnel --protocol http2 --url http://127.0.0.1:$apiPort" })
 
         $tunnelUrl = $null
         for ($attempt = 0; $attempt -lt 30; $attempt++) {
             Start-Sleep -Seconds 1
             $availableLogs = @($tunnelLog,$tunnelErrorLog) | Where-Object { Test-Path -LiteralPath $_ }
             if ($availableLogs.Count -gt 0) {
-                $match = Select-String -Path $availableLogs -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' -AllMatches | Select-Object -First 1
+                $match = Select-String -Path $availableLogs -Pattern 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com' -AllMatches | Select-Object -First 1
                 if ($match) { $tunnelUrl = $match.Matches[0].Value; break }
             }
             if ($tunnelProcess.HasExited) { throw "Cloudflare Tunnel terminó. Revisa $tunnelLog y $tunnelErrorLog" }
