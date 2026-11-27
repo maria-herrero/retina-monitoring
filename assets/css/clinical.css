@@ -1,0 +1,233 @@
+.annotation-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid #2d3a3b;
+}
+
+.annotation-tools > span {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: #9bb0a7;
+  margin-right: 4px;
+}
+
+.annotation-tools input {
+  width: 115px;
+  min-width: 75px;
+  border: 1px solid #354446;
+  border-radius: 6px;
+  background: #131d1e;
+  color: #dce8e1;
+  padding: 5px 7px;
+  font-size: 13px;
+}
+
+.annotation-tools .label-toggle input {
+  width: auto;
+  min-width: 0;
+}
+
+.layer.active[data-tool] {
+  border-color: #5c8373;
+  background: #263b34;
+  color: #e1f4e4;
+}
+
+.report-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.report-button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.mask-legend {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: #c5d4cb;
+  font-size: 13px;
+}
+
+.mask-legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.annotation-tools label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #bac9c1;
+  font-size: 13px;
+}
+
+.annotation-tools select {
+  max-width: 245px;
+  background: #142021;
+  color: #e3eee7;
+  border: 1px solid #354446;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+
+.lesion-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.lesion-stat {
+  display: grid;
+  grid-template-columns: 10px 30px 1fr auto;
+  align-items: center;
+  gap: 4px 7px;
+  padding: 9px 10px;
+  border: 1px solid #334344;
+  border-radius: 6px;
+}
+
+.lesion-stat > i,
+.lesion-history i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--lesion-color);
+}
+
+.lesion-stat b { font-size: 13px; color: #e2efe7; }
+.lesion-stat span { font-size: 13px; color: #c7d5cd; }
+.lesion-stat strong { font-size: 16px; color: #f0f6f2; }
+.lesion-stat small { grid-column: 2 / 5; color: #9db0a6; font-size: 12px; }
+
+.visit-date-label {
+  display: block;
+  margin-top: 10px;
+}
+
+.follow-card #visitDate {
+  width: 100%;
+  margin: 4px 0 10px;
+  padding: 9px 11px;
+  background: #142021;
+  color: #e5efe9;
+  border: 1px solid #354446;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.visit-lesion-counts {
+  overflow-x: auto;
+  margin: 10px 0 0;
+}
+
+.lesion-history {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.lesion-history th,
+.lesion-history td {
+  padding: 7px 6px;
+  text-align: center;
+  border-bottom: 1px solid #2c3b3c;
+  white-space: nowrap;
+}
+
+.lesion-history th:first-child { text-align: left; }
+.lesion-history th small {
+  display: block;
+  color: #9cb0a7;
+  font-weight: 400;
+  font-size: 11px;
+}
+.lesion-history th i { margin-right: 4px; }
+
+.lesion-count-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  font-size: 12px;
+}
+
+.lesion-count-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lesion-count-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.file-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.visually-hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.vessel-result { margin-top: 10px; }
+
+.biomarker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.biomarker {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 6px;
+  padding: 10px 11px;
+  border: 1px solid #334344;
+  border-radius: 6px;
+  background: #141e1f;
+}
+
+.biomarker span { font-size: 13px; color: #b8c8bf; }
+.biomarker strong { font-size: 17px; color: #e8f4ec; }
+.biomarker small {
+  grid-column: 2;
+  text-align: right;
+  color: #91bca6;
+  font-size: 12px;
+}
+
+.vessels-card .analysis-body { padding-top: 14px; }
+.vessels-card .button { font-size: 14px; width: 100%; }
+.vessels-card .result-detail { margin-top: 10px; }
+
+@media (max-width: 640px) {
+  .annotation-tools input { flex: 1; width: auto; }
+  .lesion-stats, .biomarker-grid { grid-template-columns: 1fr; }
+}

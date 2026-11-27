@@ -1,0 +1,56 @@
+.api-status {
+  margin: 8px 0 12px;
+  color: #a9bbb3;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.model-prediction {
+  margin: 10px 0 12px;
+  border: 1px solid #354847;
+  border-radius: 7px;
+  background: #141e1f;
+  padding: 12px;
+}
+
+.model-prediction.hidden { display: none; }
+.model-prediction h3 { font-size: 14px; margin: 0 0 8px; color: #dfeae2; }
+.prediction-class { margin: 0 0 10px; color: #dff2e4; font-size: 17px; font-weight: 650; }
+
+.probability-list { display: grid; gap: 8px; }
+.probability-list > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  font-size: 13px;
+  color: #c5d3cb;
+}
+.probability-list b { font-size: 14px; color: #e8f2eb; }
+.probability-list i {
+  height: 6px;
+  grid-column: 1 / -1;
+  background: #263536;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.probability-list em {
+  display: block;
+  height: 100%;
+  background: #86c5a0;
+  border-radius: 5px;
+}
+
+.prediction-notice {
+  margin: 9px 0 0;
+  color: #d1b388;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+#predictBtn:disabled,
+#segmentBtn:disabled,
+#vesselBtn:disabled {
+  opacity: .6;
+  cursor: wait;
+}

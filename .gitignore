@@ -1,0 +1,19 @@
+# Large model weights: publish through a model registry or artifact storage.
+ResNet50.h5
+ALL_Adam_categorical_crossentropy_4_cblocks2upblocks-33.h5
+models/*.h5
+*.keras
+checkpoint
+ckpt-*.index
+ckpt-*.data-*
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local secrets/configuration
+backend/.env
+backend/.runtime/
+tools/cloudflared.exe

@@ -1,0 +1,13 @@
+.stage[data-tool="lesion"],
+.stage[data-tool="vessel"] {
+  cursor: crosshair;
+}
+
+.stage[data-tool="pan"] {
+  cursor: grab;
+}
+
+.annotation-hint {
+  font-size: 12px;
+  color: #a5b7ae;
+}
