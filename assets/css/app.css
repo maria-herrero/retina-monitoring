@@ -299,6 +299,8 @@ button { cursor: pointer; color: inherit; }
   background: #263b34;
   border-color: #5c8373;
 }
+.layer:disabled { opacity: .48; cursor: not-allowed; }
+.layers .layer-hint { width: auto; margin: 0; color: #8da49a; font-size: 11px; font-weight: 400; letter-spacing: 0; }
 .layers label {
   margin-left: auto;
   min-width: 145px;

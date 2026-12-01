@@ -17,7 +17,7 @@
   ];
   const lesionHistoryKey = 'retinalab-lesion-counts-v2';
   let image = null, currentFile = null, fileUrl = null, latestPrediction = null, zoom = 1, panX = 0, panY = 0;
-  let layer = 'none', tool = 'pan', annotations = [], modelMasks = [], maskTintCanvases = [], maskUndoStack = [], lesionComponents = [];
+  let showLesionLayer = false, showVesselLayer = false, tool = 'pan', annotations = [], modelMasks = [], maskTintCanvases = [], maskUndoStack = [], lesionComponents = [];
   let vesselTintCanvas = null, latestVesselResult = null;
   let brightness = 100, contrast = 100, opacity = 70, pointer = null, selected = 0, latestSegmentation = null, apiSupportsSegmentation = null, apiSupportsVessels = null;
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -72,10 +72,23 @@
     ctx.filter = `brightness(${brightness}%) contrast(${contrast}%)`;
     ctx.drawImage(image, x, y, w, h);
     ctx.filter = 'none';
-    if (layer === 'lesions') drawModelMasks(x, y, w, h);
-    if (layer === 'vessels' && vesselTintCanvas) { ctx.save(); ctx.globalAlpha = opacity / 100; ctx.drawImage(vesselTintCanvas, x, y, w, h); ctx.restore(); }
+    if (showVesselLayer && vesselTintCanvas) { ctx.save(); ctx.globalAlpha = opacity / 100; ctx.drawImage(vesselTintCanvas, x, y, w, h); ctx.restore(); }
+    if (showLesionLayer && maskTintCanvases.length) drawModelMasks(x, y, w, h);
     ctx.restore();
     $('#dimsTag').textContent = `${image.width} × ${image.height}`;
+  }
+
+  function syncLayerControls() {
+    const active = showLesionLayer || showVesselLayer;
+    const reset = $('[data-layer-reset]');
+    reset.classList.toggle('active', !active);
+    reset.setAttribute('aria-pressed', String(!active));
+    document.querySelectorAll('[data-layer-toggle]').forEach(button => {
+      const visible = button.dataset.layerToggle === 'lesions' ? showLesionLayer : showVesselLayer;
+      button.classList.toggle('active', visible);
+      button.setAttribute('aria-pressed', String(visible));
+      button.disabled = button.dataset.layerToggle === 'lesions' ? !modelMasks.length : !vesselTintCanvas;
+    });
   }
 
   function rebuildTintCanvases() {
@@ -173,7 +186,7 @@
     fileUrl = URL.createObjectURL(file);
     const next = new Image();
     next.onload = () => {
-      image = next; currentFile = file; latestPrediction=null;latestSegmentation=null;latestVesselResult=null;vesselTintCanvas=null;annotations=[];modelMasks=[];maskTintCanvases=[];maskUndoStack=[];lesionComponents=[];$('#modelPrediction').classList.add('hidden');$('#reportBtn').disabled=true;$('#analysisResult').innerHTML='<div class="result-empty">Ejecuta los modelos para analizar esta imagen.</div>';$('#vesselResult').innerHTML='<div class="result-empty">La máscara vascular y los biomarcadores aparecerán aquí.</div>';$('#vesselStatus').textContent='Imagen cargada; ya puedes segmentar los vasos.';$('#dropPrompt').classList.add('hidden');
+      image = next; currentFile = file; latestPrediction=null;latestSegmentation=null;latestVesselResult=null;vesselTintCanvas=null;showLesionLayer=false;showVesselLayer=false;annotations=[];modelMasks=[];maskTintCanvases=[];maskUndoStack=[];lesionComponents=[];$('#modelPrediction').classList.add('hidden');$('#reportBtn').disabled=true;$('#reportStatus').textContent='Ejecuta al menos un modelo para habilitar el informe.';$('#analysisResult').innerHTML='<div class="result-empty">Ejecuta los modelos para analizar esta imagen.</div>';$('#vesselResult').innerHTML='<div class="result-empty">La máscara vascular y los biomarcadores aparecerán aquí.</div>';$('#vesselStatus').textContent='Imagen cargada; ya puedes segmentar los vasos.';$('#dropPrompt').classList.add('hidden');syncLayerControls();
       $('#imageTag').textContent = 'IMAGEN LOCAL · SOLO NAVEGADOR';
       $('#fileMeta').textContent = `${file.name} · ${(file.size / 1048576).toFixed(2)} MB`;
       $('#segmentStatus').textContent = 'Imagen cargada; ya puedes ejecutar los modelos.';
@@ -185,7 +198,7 @@
 
   function clearImage() {
     if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = null; }
-    image = null; currentFile=null;latestPrediction=null;latestSegmentation=null;latestVesselResult=null;vesselTintCanvas=null;annotations=[];modelMasks=[];maskTintCanvases=[];maskUndoStack=[];lesionComponents=[];$('#modelPrediction').classList.add('hidden');$('#reportBtn').disabled=true;$('#dropPrompt').classList.remove('hidden'); $('#imageTag').textContent = 'SIN IMAGEN';
+    image = null; currentFile=null;latestPrediction=null;latestSegmentation=null;latestVesselResult=null;vesselTintCanvas=null;showLesionLayer=false;showVesselLayer=false;annotations=[];modelMasks=[];maskTintCanvases=[];maskUndoStack=[];lesionComponents=[];$('#modelPrediction').classList.add('hidden');$('#reportBtn').disabled=true;$('#reportStatus').textContent='Ejecuta al menos un modelo para habilitar el informe.';$('#dropPrompt').classList.remove('hidden'); $('#imageTag').textContent = 'SIN IMAGEN';syncLayerControls();
     $('#dimsTag').textContent = ''; $('#fileMeta').textContent = 'Sin imagen cargada';
     $('#analysisResult').innerHTML = '<div class="result-empty">Carga una imagen para comenzar.</div>';
     $('#vesselResult').innerHTML = '<div class="result-empty">La máscara vascular y los biomarcadores aparecerán aquí.</div>';$('#vesselStatus').textContent='Carga una retinografía para empezar.';
@@ -280,7 +293,7 @@
       latestPrediction=body;
       const ordered=[...body.probabilities].sort((a,b)=>b.probability-a.probability);
       result.innerHTML=`<h3>Predicción del modelo ResNet50</h3><p class="prediction-class">${escapeHtml(body.predicted_class)}</p><div class="probability-list">${ordered.map(item=>`<div><span>${escapeHtml(item.label)}</span><b>${(item.probability*100).toFixed(1)}%</b><i><em style="width:${Math.max(0,Math.min(100,item.probability*100))}%"></em></i></div>`).join('')}</div><p class="prediction-notice">${escapeHtml(body.notice)}</p>`;
-      result.classList.remove('hidden');status.textContent='Predicción recibida del backend.';$('#reportBtn').disabled=false;
+      result.classList.remove('hidden');status.textContent='Predicción recibida del backend.';$('#reportBtn').disabled=false;$('#reportStatus').textContent='Informe disponible con los resultados ejecutados.';
     }catch(error){status.textContent=`No se pudo obtener la predicción: ${error.message}`;}
     finally{button.disabled=false;}
   }
@@ -302,10 +315,10 @@
         const maskImage=new Image();maskImage.onload=()=>{const mask=document.createElement('canvas');mask.width=maskImage.naturalWidth;mask.height=maskImage.naturalHeight;mask.getContext('2d').drawImage(maskImage,0,0);resolve(mask);};maskImage.onerror=reject;maskImage.src=`data:image/png;base64,${item.mask_png_base64}`;
       })));
       maskUndoStack=[];
-      rebuildTintCanvases();layer='lesions';document.querySelectorAll('[data-layer]').forEach(item=>item.classList.toggle('active',item.dataset.layer===layer));draw();
+      rebuildTintCanvases();showLesionLayer=true;syncLayerControls();draw();
       $('#maskLegend').innerHTML=lesionTypes.map(type=>`<i style="background:${type.color}"></i>${type.name}`).join(' · ');
       latestSegmentation={threshold:body.threshold};updateSegmentationSummary();
-      status.textContent=`Máscaras generadas · ${body.width} × ${body.height}. Puedes refinarlas con el pincel.`;$('#reportBtn').disabled=false;
+      status.textContent=`Máscaras generadas · ${body.width} × ${body.height}. Puedes refinarlas con el pincel.`;$('#reportBtn').disabled=false;$('#reportStatus').textContent='Informe disponible con ResNet50, U-Net y/o pix2pix si se ejecutaron.';
     }catch(error){status.textContent=error.message==='Not Found'?'La API conectada no incluye U-Net. Reinicia Start-Demo.ps1.':`No se pudo segmentar: ${error.message}`;}
     finally{button.disabled=false;}
   }
@@ -330,7 +343,7 @@
       const labels={area_percent:['Área vascular','%'],vessel_density_percent:['Densidad vascular','%'],skeleton_length_px:['Longitud del esqueleto','px'],estimated_mean_width_px:['Calibre medio estimado','px'],endpoints:['Extremos',''],bifurcations:['Bifurcaciones',''],perimeter_px:['Perímetro','px'],mean_tortuosity:['Tortuosidad media','índice'],median_tortuosity:['Tortuosidad mediana','índice'],mean_branch_angle_degrees:['Ángulo medio de ramificación','°']};
       const cards=Object.entries(labels).map(([key,[label,unit]])=>{const value=body.biomarkers[key];return `<div class="biomarker"><span>${label}</span><strong>${value===null||value===undefined?'—':value}</strong><small>${unit}</small></div>`;}).join('');
       $('#vesselResult').innerHTML=`<div class="biomarker-grid">${cards}</div><p class="result-detail">Máscara ${body.mask_width} × ${body.mask_height} · umbral de salida uint8 ≥ ${body.threshold_uint8} · ${escapeHtml(body.biomarkers.calibration)}</p><p class="prediction-notice">${escapeHtml(body.biomarkers.method_note)}</p>`;
-      layer='vessels';document.querySelectorAll('[data-layer]').forEach(item=>item.classList.toggle('active',item.dataset.layer===layer));draw();status.textContent='Segmentación completada; capa Vasos activa para revisar la máscara.';$('#reportBtn').disabled=false;
+      showVesselLayer=true;syncLayerControls();draw();status.textContent='Segmentación completada; activa o combina la capa de vasos con las lesiones.';$('#reportBtn').disabled=false;$('#reportStatus').textContent='Informe disponible con ResNet50, U-Net y/o pix2pix si se ejecutaron.';
     }catch(error){status.textContent=error.message==='Not Found'?'La API no incluye la ruta vascular. Reinicia Start-Demo.ps1.':`No se pudo segmentar la red vascular: ${error.message}`;}
     finally{button.disabled=false;}
   }
@@ -367,7 +380,7 @@
   }
 
   function escapeHtml(text) { return String(text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
-  function captureFundusSnapshot() {
+  function captureReportSnapshot(layerLabel, includeLesions = false, includeVessels = false) {
     if (!image || !image.width || !image.height) return null;
     try {
       const maxDim = 640;
@@ -382,17 +395,15 @@
       octx.filter = `brightness(${brightness}%) contrast(${contrast}%)`;
       octx.drawImage(image, 0, 0, w, h);
       octx.filter = 'none';
-      let layerLabel = 'Imagen original';
-      if (layer === 'lesions' && maskTintCanvases.length) {
-        octx.save(); octx.globalAlpha = opacity / 100;
-        maskTintCanvases.forEach((m) => octx.drawImage(m, 0, 0, w, h));
-        octx.restore();
-        layerLabel = 'Lesiones U-Net';
-      } else if (layer === 'vessels' && vesselTintCanvas) {
+      if (includeVessels && vesselTintCanvas) {
         octx.save(); octx.globalAlpha = opacity / 100;
         octx.drawImage(vesselTintCanvas, 0, 0, w, h);
         octx.restore();
-        layerLabel = 'Vasos sanguíneos';
+      }
+      if (includeLesions && maskTintCanvases.length) {
+        octx.save(); octx.globalAlpha = opacity / 100;
+        maskTintCanvases.forEach((m) => octx.drawImage(m, 0, 0, w, h));
+        octx.restore();
       }
       const dataUrl = off.toDataURL('image/jpeg', 0.86);
       const b64 = dataUrl.split(',')[1];
@@ -406,9 +417,28 @@
     }
   }
 
+  function captureReportSnapshots() {
+    const snapshots = [];
+    const original = captureReportSnapshot('Retinografía original');
+    if (original) snapshots.push(original);
+    if (latestSegmentation && maskTintCanvases.length) {
+      const lesions = captureReportSnapshot('Segmentación U-Net · lesiones', true, false);
+      if (lesions) snapshots.push(lesions);
+    }
+    if (latestVesselResult && vesselTintCanvas) {
+      const vessels = captureReportSnapshot('Segmentación pix2pix · vasos', false, true);
+      if (vessels) snapshots.push(vessels);
+    }
+    if (latestSegmentation && latestVesselResult && maskTintCanvases.length && vesselTintCanvas) {
+      const combined = captureReportSnapshot('Superposición combinada · lesiones + vasos', true, true);
+      if (combined) snapshots.push(combined);
+    }
+    return snapshots;
+  }
+
   function prepareReport() {
     if(!latestPrediction&&!modelMasks.length&&!latestVesselResult)return;
-    if(!window.RetinaPdfReport){$('#saveState').textContent='No se pudo cargar el generador PDF.';return;}
+    if(!window.RetinaPdfReport){$('#reportStatus').textContent='No se pudo cargar el generador PDF.';return;}
     let history=[];try{history=JSON.parse(localStorage.getItem(lesionHistoryKey)||'[]');}catch(_){}
     window.RetinaPdfReport.download({
       reportDate:new Date().toLocaleDateString('es-ES'),
@@ -416,7 +446,7 @@
       annotationsCount:annotations.length,
       visitName:visits[selected].name,
       visitDate:$('#visitDate').value||history[selected]?.date||null,
-      snapshot:captureFundusSnapshot(),
+      snapshots:captureReportSnapshots(),
       prediction:latestPrediction,
       segmentation:latestSegmentation,
       vessel:latestVesselResult,
@@ -425,7 +455,7 @@
       history,
       note:$('#notesInput').value
     },`retinalab-informe-visita-${selected+1}.pdf`);
-    $('#saveState').textContent='Informe PDF generado';
+    $('#reportStatus').textContent='Informe generado con los modelos ejecutados e imágenes independientes de las capas disponibles.';
   }
 
   $('#fileInput').addEventListener('change', event => { loadFile(event.target.files[0]); event.target.value = ''; });
@@ -453,7 +483,8 @@
   $('#undoAnnotation').addEventListener('click',()=>{const previous=maskUndoStack.pop();if(previous&&modelMasks[previous.index]){modelMasks[previous.index].getContext('2d').putImageData(previous.pixels,0,0);annotations.pop();rebuildTintCanvases();updateSegmentationSummary();}draw();});
   $('#clearAnnotations').addEventListener('click',()=>{annotations=[];maskUndoStack=[];modelMasks.forEach(mask=>mask.getContext('2d').clearRect(0,0,mask.width,mask.height));rebuildTintCanvases();updateSegmentationSummary();draw();});
   $('#brushSize').addEventListener('input',event=>{$('#brushSizeOut').value=`${event.target.value} px`;});
-  document.querySelectorAll('[data-layer]').forEach(button => button.addEventListener('click', () => { layer=button.dataset.layer; document.querySelectorAll('[data-layer]').forEach(item=>item.classList.toggle('active',item===button)); draw(); }));
+  $('[data-layer-reset]').addEventListener('click',()=>{showLesionLayer=false;showVesselLayer=false;syncLayerControls();draw();});
+  document.querySelectorAll('[data-layer-toggle]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.layerToggle==='lesions')showLesionLayer=!showLesionLayer;else showVesselLayer=!showVesselLayer;syncLayerControls();draw();}));
   $('#showLesionLabels').addEventListener('change',draw);
   [['brightness','brightnessOut','brightness'],['contrast','contrastOut','contrast'],['opacity','opacityOut','opacity']].forEach(([id,out,key]) => $(`#${id}`).addEventListener('input',event=>{window[key]=Number(event.target.value);$(`#${out}`).value=`${event.target.value}%`;if(key==='opacity')opacity=Number(event.target.value);else if(key==='brightness')brightness=Number(event.target.value);else contrast=Number(event.target.value);draw();}));
   $('#visitSelect').innerHTML = visits.map((visit,i)=>`<option value="${i}">${visit.name}</option>`).join('');

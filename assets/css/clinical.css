@@ -47,6 +47,8 @@
   opacity: .45;
   cursor: not-allowed;
 }
+.report-card .analysis-body { padding-top: 14px; }
+.report-card .helper { margin-bottom: 14px; }
 
 .mask-legend {
   display: inline-flex;

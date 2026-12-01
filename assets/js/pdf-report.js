@@ -128,6 +128,9 @@
 
   function buildPdfDocument(data) {
     const pageOpsList = [];
+    const reportSnapshots = (data.snapshots || (data.snapshot ? [data.snapshot] : []))
+      .filter((snapshot) => snapshot && snapshot.bytes && snapshot.width && snapshot.height);
+    const coverSnapshot = reportSnapshots[0] || null;
     let ops = [];
     let y = PAGE_H - MARGIN;
 
@@ -282,7 +285,7 @@
     y -= 68;
 
     // ======================== STUDY METADATA & FUNDUS SNAPSHOT ========================
-    const hasSnapshot = Boolean(data.snapshot && data.snapshot.bytes && data.snapshot.width && data.snapshot.height);
+    const hasSnapshot = Boolean(coverSnapshot);
     const imgBoxW = hasSnapshot ? 154 : 0;
     const infoW = hasSnapshot ? CONTENT_W - imgBoxW - 12 : CONTENT_W;
     const blockH = 112;
@@ -310,14 +313,14 @@
       const padImg = 6;
       const maxW = imgBoxW - padImg * 2;
       const maxH = blockH - 22;
-      const scale = Math.min(maxW / data.snapshot.width, maxH / data.snapshot.height);
-      const drawW = data.snapshot.width * scale;
-      const drawH = data.snapshot.height * scale;
+      const scale = Math.min(maxW / coverSnapshot.width, maxH / coverSnapshot.height);
+      const drawW = coverSnapshot.width * scale;
+      const drawH = coverSnapshot.height * scale;
       const imgX = ix + (imgBoxW - drawW) / 2;
       const imgBottomY = y - 6 - drawH - (maxH - drawH) / 2;
       pushOp(`q\n${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${imgX.toFixed(2)} ${imgBottomY.toFixed(2)} cm\n/Im1 Do\nQ\n`);
       drawText(
-        truncateText(`Capa: ${data.snapshot.layerLabel}`, imgBoxW - 10, 7.5),
+        truncateText(`Capa: ${coverSnapshot.layerLabel}`, imgBoxW - 10, 7.5),
         ix + imgBoxW / 2,
         y - blockH + 5.5,
         7.5,
@@ -482,6 +485,25 @@
     });
     y -= noteBoxH + 12;
 
+    reportSnapshots.slice(1).forEach((snapshot, idx) => {
+      const imageIndex = idx + 1;
+      newPage(true);
+      drawSectionHeader(`A${idx + 1}`, snapshot.layerLabel, `Imagen independiente ${idx + 1} de ${reportSnapshots.length - 1}`);
+      const maxW = CONTENT_W - 12;
+      const maxH = Math.max(200, Math.min(610, y - BOTTOM_LIMIT - 70));
+      const scale = Math.min(maxW / snapshot.width, maxH / snapshot.height);
+      const drawW = snapshot.width * scale;
+      const drawH = snapshot.height * scale;
+      const boxH = drawH + 32;
+      const topY = y - 8;
+      drawRect(MARGIN, topY, CONTENT_W, boxH, '#10191f', '#b6c8d4', 0.8);
+      const imageX = MARGIN + (CONTENT_W - drawW) / 2;
+      const imageBottomY = topY - 16 - drawH;
+      pushOp(`q\n${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${imageX.toFixed(2)} ${imageBottomY.toFixed(2)} cm\n/Im${imageIndex + 1} Do\nQ\n`);
+      drawText(snapshot.layerLabel, MARGIN + CONTENT_W / 2, topY - boxH + 8, 8, { color: '#ffffff', align: 'center' });
+      y = topY - boxH - 16;
+    });
+
     if (ops.length) pageOpsList.push(ops);
 
     // ======================== HOSPITAL FOOTER ON EVERY PAGE ========================
@@ -516,13 +538,13 @@
     });
 
     const pageStreams = pageOpsList.map((list) => concatBytes(list));
-    return serializePdf(pageStreams, hasSnapshot ? data.snapshot : null);
+    return serializePdf(pageStreams, reportSnapshots);
   }
 
-  function serializePdf(pageStreams, snapshot) {
+  function serializePdf(pageStreams, snapshots) {
     const objects = [];
-    const hasImg = Boolean(snapshot && snapshot.bytes && snapshot.bytes.length);
-    const firstPageObjId = hasImg ? 6 : 5;
+    const images = (snapshots || []).filter((snapshot) => snapshot && snapshot.bytes && snapshot.bytes.length);
+    const firstPageObjId = 5 + images.length;
     const pageCount = pageStreams.length;
     const kidsRefs = [];
     for (let i = 0; i < pageCount; i += 1) {
@@ -534,15 +556,16 @@
     objects.push(asciiBytes('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n'));
     objects.push(asciiBytes('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n'));
 
-    if (hasImg) {
+    images.forEach((snapshot, idx) => {
       objects.push(concatBytes([
-        asciiBytes(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${snapshot.width} /Height ${snapshot.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${snapshot.bytes.length} >>\nstream\n`),
+        asciiBytes(`${5 + idx} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${snapshot.width} /Height ${snapshot.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${snapshot.bytes.length} >>\nstream\n`),
         snapshot.bytes,
         asciiBytes('\nendstream\nendobj\n'),
       ]));
-    }
+    });
 
-    const xobjectResource = hasImg ? ' /XObject << /Im1 5 0 R >>' : '';
+    const xobjectEntries = images.map((_, idx) => `/Im${idx + 1} ${5 + idx} 0 R`).join(' ');
+    const xobjectResource = images.length ? ` /XObject << ${xobjectEntries} >>` : '';
     pageStreams.forEach((streamBytes, idx) => {
       const pageId = firstPageObjId + idx * 2;
       const contentId = pageId + 1;

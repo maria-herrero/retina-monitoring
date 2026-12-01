@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101719">
   <title>RetinaLab | Retinopatía diabética</title>
-  <link rel="stylesheet" href="assets/css/app.css?v=retina-ui-3">
-  <link rel="stylesheet" href="assets/css/clinical.css?v=retina-ui-3">
-  <link rel="stylesheet" href="assets/css/annotations.css?v=retina-ui-3">
-  <link rel="stylesheet" href="assets/css/api.css?v=retina-ui-3">
+  <link rel="stylesheet" href="assets/css/app.css?v=retina-ui-5">
+  <link rel="stylesheet" href="assets/css/clinical.css?v=retina-ui-5">
+  <link rel="stylesheet" href="assets/css/annotations.css?v=retina-ui-5">
+  <link rel="stylesheet" href="assets/css/api.css?v=retina-ui-5">
 </head>
 <body>
   <main class="app-shell">
@@ -30,7 +30,7 @@
             </div>
             <div class="image-meta"><span id="fileMeta">Ejemplo generado por código</span><span id="loadError" role="status"></span></div>
             <div class="controls-row"><label>Brillo <output id="brightnessOut">100%</output><input id="brightness" type="range" min="50" max="160" value="100"></label><label>Contraste <output id="contrastOut">100%</output><input id="contrast" type="range" min="50" max="170" value="100"></label></div>
-            <div class="layers"><span>CAPAS</span><button class="layer active" data-layer="none">Imagen</button><button class="layer" data-layer="lesions">Lesiones U-Net</button><button class="layer" data-layer="vessels">Vasos</button><label>Opacidad <output id="opacityOut">70%</output><input id="opacity" type="range" min="10" max="100" value="70"></label><span id="maskLegend" class="mask-legend"></span></div>
+            <div class="layers"><span>CAPAS SUPERPUESTAS</span><button class="layer active" data-layer-reset aria-pressed="true">Imagen</button><button class="layer" data-layer-toggle="lesions" aria-pressed="false" disabled>Lesiones U-Net</button><button class="layer" data-layer-toggle="vessels" aria-pressed="false" disabled>Vasos pix2pix</button><label>Opacidad <output id="opacityOut">70%</output><input id="opacity" type="range" min="10" max="100" value="70"></label><span id="maskLegend" class="mask-legend"></span><span class="layer-hint">Puedes mantener activas las dos segmentaciones.</span></div>
             <div class="annotation-tools"><span>REVISIÓN DE MÁSCARA</span><button class="layer active" data-tool="pan">Mover</button><button class="layer" data-tool="brush-add">Pincel +</button><button class="layer" data-tool="brush-erase">Borrar</button><label>Pincel <input id="brushSize" type="range" min="3" max="60" value="18"><output id="brushSizeOut">18 px</output></label><select id="maskClass" aria-label="Tipo de lesión"><option value="0">Microaneurismas · MA</option><option value="1">Hemorragias · HE</option><option value="2">Exudados duros · EX</option><option value="3">Exudados blandos · SE</option></select><label class="label-toggle"><input id="showLesionLabels" type="checkbox" checked>Etiquetas</label><button id="undoAnnotation" class="layer">Deshacer trazo</button><button id="clearAnnotations" class="layer">Limpiar máscaras</button></div>
           </div>
         </section>
@@ -57,20 +57,23 @@
         <section class="card analysis-card" aria-labelledby="analysis-title">
           <header class="card-head"><div><span class="kicker">02 / MODELOS</span><h2 id="analysis-title">Retinopatía diabética</h2></div><span class="demo-badge">EXPERIMENTAL</span></header>
           <div class="analysis-body"><p class="helper">ResNet50 clasifica cinco grados. U-Net segmenta MA, HE, EX y SE.</p><button id="predictBtn" class="button primary" type="button">Clasificar con ResNet50</button><p id="apiStatus" class="api-status">API sin conectar · configura la URL del backend</p><div id="modelPrediction" class="model-prediction hidden" aria-live="polite"></div><button id="segmentBtn" class="button secondary" type="button">Segmentar lesiones con U-Net</button><p id="segmentStatus" class="api-status" aria-live="polite">Carga una imagen y ejecuta la segmentación.</p><div id="analysisResult" class="result" aria-live="polite"><div class="result-empty">Los resultados de los modelos aparecerán aquí.</div></div><p class="result-warning">Modelos experimentales sin validación para uso clínico. Revisa y corrige las máscaras; no usar para diagnóstico.</p>
-            <button id="reportBtn" class="button secondary report-button" type="button" disabled>Generar informe PDF</button>
           </div>
         </section>
         <section class="card vessels-card" aria-labelledby="vessels-title">
           <header class="card-head"><div><span class="kicker">03 / VASCULATURA</span><h2 id="vessels-title">Vasos y biomarcadores</h2></div><span class="demo-badge">PIX2PIX</span></header>
           <div class="analysis-body"><p class="helper">Segmentación vascular con checkpoint ckpt-2 y métricas geométricas aproximadas.</p><button id="vesselBtn" class="button secondary" type="button">Segmentar vasos y calcular biomarcadores</button><p id="vesselStatus" class="api-status" aria-live="polite">Carga una retinografía para empezar.</p><div id="vesselResult" class="vessel-result" aria-live="polite"><div class="result-empty">La máscara vascular y los biomarcadores aparecerán aquí.</div></div></div>
         </section>
+        <section class="card report-card" aria-labelledby="report-title">
+          <header class="card-head"><div><span class="kicker">05 / INFORME</span><h2 id="report-title">Resumen del análisis</h2></div><span class="demo-badge">PDF</span></header>
+          <div class="analysis-body"><p class="helper">Incluye los resultados disponibles de ResNet50, U-Net y pix2pix. Añade imágenes de la retina y cada segmentación en páginas separadas.</p><button id="reportBtn" class="button primary report-button" type="button" disabled>Generar informe PDF</button><p id="reportStatus" class="api-status" aria-live="polite">Ejecuta al menos un modelo para habilitar el informe.</p></div>
+        </section>
       </aside>
     </div>
     <footer>RetinaLab Demo · Prototipo experimental · Sin uso diagnóstico ni almacenamiento de imágenes en API</footer>
   </main>
-  <script src="assets/js/config.js?v=retina-ui-4" defer></script>
-  <script src="assets/js/pdf-report.js?v=retina-ui-4" defer></script>
-  <script src="assets/js/app.js?v=retina-ui-4" defer></script>
+  <script src="assets/js/config.js?v=retina-ui-5" defer></script>
+  <script src="assets/js/pdf-report.js?v=retina-ui-5" defer></script>
+  <script src="assets/js/app.js?v=retina-ui-5" defer></script>
 </body>
 </html>
 

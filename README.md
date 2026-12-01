@@ -1,6 +1,6 @@
 ﻿# RetinaLab Demo
 
-Visor ligero para retinografías con backend FastAPI. ResNet50 clasifica cinco grados, U-Net segmenta cuatro tipos de lesión y pix2pix segmenta vasos y calcula biomarcadores geométricos aproximados. Permite revisar las capas, retocar las lesiones y comparar sus conteos entre visitas.
+Visor ligero para retinografías con backend FastAPI. ResNet50 clasifica cinco grados, U-Net segmenta cuatro tipos de lesión y pix2pix segmenta vasos y calcula biomarcadores geométricos aproximados. Permite combinar las capas de lesión y vasos, retocar las lesiones, comparar conteos por visita y exportar un informe PDF con resultados e imágenes separados por modelo.
 
 ## Ejecutar en Windows
 
